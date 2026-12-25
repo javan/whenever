@@ -121,8 +121,13 @@ module Whenever
     # at 3:02am and 4:02am, instead of creating two jobs this method combines
     # them into one that runs on the 2nd minute at the 3rd and 4th hour.
     #
+    # The description above a job is kept apart from its five time fields.
+    #
     def combine(entries)
-      entries.map! { |entry| entry.split(/ +/, 6) }
+      entries.map! do |entry|
+        comment = entry[/\A(#.*\n)*/]
+        entry[comment.length..-1].split(/ +/, 6) << comment
+      end
       0.upto(4) do |f|
         (entries.length-1).downto(1) do |i|
           next if entries[i][f] == '*'
@@ -138,7 +143,7 @@ module Whenever
         end
       end
 
-      entries.map { |entry| entry.join(' ') }
+      entries.map { |entry| entry.pop + entry.join(' ') }
     end
 
     def cron_jobs_of_time(time, jobs)
