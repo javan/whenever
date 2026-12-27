@@ -96,35 +96,43 @@ module Whenever
     end
 
     def updated_crontab
+      current = read_crontab
+      opening = /^#{crontab_bytes(comment_open_regex)}[ \t]*\r?$/
+      closing = /^#{crontab_bytes(comment_close_regex)}[ \t]*\r?$/
+      has_opening = current =~ opening
+      has_closing = current =~ closing
+
       # Check for unopened or unclosed identifier blocks
-      if read_crontab =~ Regexp.new("^#{comment_open_regex}\s*$") && (read_crontab =~ Regexp.new("^#{comment_close_regex}\s*$")).nil?
+      if has_opening && !has_closing
         warn "[fail] Unclosed indentifier; Your crontab file contains '#{comment_open(false)}', but no '#{comment_close(false)}'"
         return_or_exit(false)
-      elsif (read_crontab =~ Regexp.new("^#{comment_open_regex}\s*$")).nil? && read_crontab =~ Regexp.new("^#{comment_close_regex}\s*$")
+      elsif has_closing && !has_opening
         warn "[fail] Unopened indentifier; Your crontab file contains '#{comment_close(false)}', but no '#{comment_open(false)}'"
         return_or_exit(false)
       end
 
+      schedule = crontab_bytes(whenever_cron)
       # If an existing identifier block is found, replace it with the new cron entries
-      if read_crontab =~ Regexp.new("^#{comment_open_regex}\s*$") && read_crontab =~ Regexp.new("^#{comment_close_regex}\s*$")
-        # If the existing crontab file contains backslashes they get lost going through gsub.
-        # .gsub('\\', '\\\\\\') preserves them. Go figure.
-        read_crontab.gsub(Regexp.new("^#{comment_open_regex}\s*$.+^#{comment_close_regex}\s*$", Regexp::MULTILINE), whenever_cron.chomp.gsub('\\', '\\\\\\'))
+      if has_opening && has_closing
+        current.gsub(/#{opening}.+#{closing}/m) { schedule.chomp }
       else # Otherwise, append the new cron entries after any existing ones
-        [read_crontab, whenever_cron].join("\n\n")
+        [current, schedule].join("\n\n")
       end.gsub(/\n{3,}/, "\n\n") # More than two newlines becomes just two.
     end
 
-    def prepare(contents)
-      # Strip n lines from the top of the file as specified by the :cut option.
-      # Use split with a -1 limit option to ensure the join is able to rebuild
-      # the file with all of the original seperators in-tact.
-      stripped_contents = contents.split($/,-1)[@options[:cut]..-1].join($/)
+    # Other jobs and comments can use a different encoding. Match the markers
+    # and insert the new schedule without transcoding the existing crontab.
+    def crontab_bytes(text)
+      text.dup.force_encoding(Encoding::BINARY)
+    end
 
-      # Some cron implementations require all non-comment lines to be newline-
-      # terminated. (issue #95) Strip all newlines and replace with the default
-      # platform record seperator ($/)
-      stripped_contents.gsub!(/\s+$/, $/)
+    def prepare(contents)
+      crontab = crontab_bytes(contents)
+      crontab = crontab.each_line.drop(@options[:cut]).join if @options[:cut] > 0
+
+      # Some cron implementations require a final newline (issue #95).
+      crontab << $/ unless crontab.empty? || crontab.end_with?($/)
+      crontab
     end
 
     def comment_base(include_timestamp = true)

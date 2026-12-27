@@ -52,6 +52,14 @@ EXPECTED
     assert @command.run
   end
 
+  should "match schedule markers ending in tabs or CRLF" do
+    existing = "# Begin Whenever generated tasks for: My identifier\t\nold\n" \
+               "# End Whenever generated tasks for: My identifier\r\n"
+    @command.expects(:read_crontab).at_least_once.returns(@command.send(:prepare, existing))
+
+    assert_equal @command.send(:whenever_cron), @command.send(:updated_crontab)
+  end
+
   should "replace an existing block if the identifier matches and the timestamp doesn't" do
     existing = <<-EXISTING_CRON
 # Something
@@ -406,6 +414,38 @@ end
 class PreparingOutputTest < Whenever::TestCase
   setup do
     File.expects(:exist?).with('config/schedule.rb').returns(true)
+  end
+
+  should "return an empty crontab when there are fewer lines than requested" do
+    command = Whenever::CommandLine.new(:update => true, :cut => 3)
+    assert_equal "", command.send(:prepare, "")
+    assert_equal "", command.send(:prepare, "# header\n")
+    assert_equal "", command.send(:prepare, "one\ntwo\nthree\n")
+  end
+
+  should "keep a job with no terminating newline" do
+    command = Whenever::CommandLine.new(:update => true)
+    job = "0 * * * * /existing"
+    assert_equal job + "\n", command.send(:prepare, job)
+  end
+
+  should "cut headers containing bytes outside UTF-8" do
+    command = Whenever::CommandLine.new(:update => true, :cut => 1)
+    assert_equal "0 * * * * /existing\n", command.send(:prepare, "# \xFF\n0 * * * * /existing\n")
+  end
+
+  should "preserve non-UTF-8 bytes when replacing a schedule with a UTF-8 identifier" do
+    identifier = "caf\u00e9"
+    command = Whenever::CommandLine.new(:update => true, :identifier => identifier)
+    existing = "# \xFF\n0 * * * * /existing\n"
+    block = "# Begin Whenever generated tasks for: #{identifier}\nold\n" \
+            "# End Whenever generated tasks for: #{identifier}\n"
+    replacement = block.sub("old", "echo #{identifier}")
+    command.expects(:read_crontab).at_least_once.returns(command.send(:prepare, existing + block))
+    command.expects(:whenever_cron).returns(replacement)
+
+    expected = (existing + replacement).force_encoding(Encoding::BINARY)
+    assert_equal expected, command.send(:updated_crontab)
   end
 
   should "not trim off the top lines of the file" do
