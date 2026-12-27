@@ -14,9 +14,10 @@ module Whenever
         chronic_options = options[:chronic_options] || {}
 
         @at_given = at
+        @chronic_options = chronic_options
         @time = time
         @task = task
-        @at   = at.is_a?(String) ? (Chronic.parse(at, chronic_options) || 0) : (at || 0)
+        @at   = at.is_a?(String) ? (Chronic.parse(at, @chronic_options) || 0) : (at || 0)
       end
 
       def self.enumerate(item, detect_cron = true)
@@ -59,6 +60,22 @@ module Whenever
     protected
       def day_given?
         @at_given.is_a?(String) && (MONTHS.any? { |m| @at_given.downcase.index(m) } || @at_given[/\d\/\d/])
+      end
+
+      def day_in_month_given?
+        day_given? || stable_start_of_month_day?
+      end
+
+      def stable_start_of_month_day?
+        return false unless @at_given.is_a?(String) && @at_given =~ /\b(?:start|beginning)\s+of\s+(?:(?:the|this|next|last|current)\s+)?month\b/i
+
+        # Ignore floating results by requiring the day to stay the same for different reference dates.
+        days = [Time.utc(2021, 1, 1, 12), Time.utc(2021, 2, 1, 12), Time.utc(2021, 3, 1, 12), Time.utc(2021, 5, 1, 12)].map do |now|
+          parsed = Chronic.parse(@at_given, @chronic_options.merge(:now => now))
+          parsed && parsed.day
+        end
+
+        days.none?(&:nil?) && days.uniq.length == 1
       end
 
       def parse_symbol
@@ -108,7 +125,7 @@ module Whenever
             timing[0] = @at.is_a?(Time) ? @at.min  : 0
             timing[1] = @at.is_a?(Time) ? @at.hour : 0
             timing[2] = if @at.is_a?(Time)
-              day_given? ? @at.day : 1
+              day_in_month_given? ? @at.day : 1
             else
               @at == 0 ? 1 : range_or_integer(@at, 1..31, 'Day')
             end
