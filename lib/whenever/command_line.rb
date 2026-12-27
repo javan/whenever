@@ -36,7 +36,10 @@ module Whenever
 
     def run
       if @options[:update] || @options[:clear]
-        write_crontab(updated_crontab)
+        contents = updated_crontab
+        return return_or_exit(true) if @options[:update] && unchanged_crontab?(contents)
+
+        write_crontab(contents)
       elsif @options[:write]
         write_crontab(whenever_cron)
       else
@@ -93,6 +96,11 @@ module Whenever
         warn "[fail] Couldn't write crontab; try running `whenever' with no options to ensure your schedule file is valid."
         return_or_exit(false)
       end
+    end
+
+    def unchanged_crontab?(contents)
+      current = read_crontab.to_s.gsub(/^#{comment_open_regex}$/) { comment_open }
+      current.gsub(/^#{comment_close_regex}$/) { comment_close } == contents
     end
 
     def updated_crontab
