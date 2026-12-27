@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        ruby-version: [ '2.4', '2.5', '2.6', '2.7', '3.0', '3.0', '3.2', '3.3', '3.4', '4.0', 'jruby-9', 'jruby-10']
+        ruby-version: [ '2.4', '2.5', '2.6', '2.7', '3.0', '3.0', '3.2', '3.3', '3.4', '4.0', '4.1', 'jruby-9', 'jruby-10']
         # CRuby < 2.6 does not support macos-arm64, so test those on amd64 instead
         exclude:
           - os: macos-latest
@@ -20,9 +20,9 @@ jobs:
           - os: macos-latest
             ruby-version: '2.5'
         include:
-          - os: macos-15-intel
+          - os: macos-26-intel
             ruby-version: '2.4'
-          - os: macos-15-intel
+          - os: macos-26-intel
             ruby-version: '2.5'
     steps:
       - uses: actions/checkout@v7
@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby-version: ['2.7', '3.0', '3.0', '3.2', '3.3', '3.4', '4.0']
+        ruby-version: ['2.7', '3.0', '3.0', '3.2', '3.3', '3.4', '4.0', '4.1']
         rails-version: ['6.0', '6.1', '7.0', '7.1', '7.2', '8.0', '8.1']
         include:
           - ruby-version: 2.7
