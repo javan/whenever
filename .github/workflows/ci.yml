@@ -20,9 +20,9 @@ jobs:
           - os: macos-latest
             ruby-version: '2.5'
         include:
-          - os: macos-15-intel
+          - os: macos-26-intel
             ruby-version: '2.4'
-          - os: macos-15-intel
+          - os: macos-26-intel
             ruby-version: '2.5'
     steps:
       - uses: actions/checkout@v7
