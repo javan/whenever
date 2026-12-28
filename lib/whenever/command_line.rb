@@ -144,11 +144,11 @@ module Whenever
     end
 
     def comment_open_regex
-      "#{comment_open(false)}(#{timestamp_regex}|)"
+      "#{Regexp.escape(comment_open(false))}(#{timestamp_regex}|)"
     end
 
     def comment_close_regex
-      "#{comment_close(false)}(#{timestamp_regex}|)"
+      "#{Regexp.escape(comment_close(false))}(#{timestamp_regex}|)"
     end
 
     def timestamp_regex

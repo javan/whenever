@@ -1,5 +1,7 @@
 ### unreleased
 
+* Fix updating or clearing a crontab block when the identifier contains regex characters (such as `+` or parentheses in a path), which previously appended a duplicate block instead of replacing the existing one
+
 ### 1.1.4 / October 21, 2026
 
 * Don't ship tests in the gem https://github.com/javan/whenever/pull/877
