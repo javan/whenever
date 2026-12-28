@@ -162,9 +162,10 @@ module Whenever
       jobs.each do |job|
         Whenever::Output::Cron.output(time, job, :chronic_options => @chronic_options) do |cron|
           cron << "\n\n"
+          shortcut = cron.start_with?("@")
           cron = (job.description.strip + "\n").gsub(/^(.*)$/, '# \1') + cron unless job.description.to_s.empty?
 
-          if cron[0,1] == "@"
+          if shortcut
             shortcut_jobs << cron
           else
             regular_jobs << cron
