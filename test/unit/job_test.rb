@@ -89,6 +89,16 @@ class JobWithQuotesTest < Whenever::TestCase
     )
     assert_equal %q(before "quote -> \" <- quote" after), job.output
   end
+
+  should "output a non-string option when it's wrapped in single quotes" do
+    job = new_job(:template => "before ':environment' ':count' after", :environment => :staging, :count => 5)
+    assert_equal %q(before 'staging' '5' after), job.output
+  end
+
+  should "output a non-string option when it's wrapped in double quotes" do
+    job = new_job(:template => 'before ":environment" ":count" after', :environment => :staging, :count => 5)
+    assert_equal %q(before "staging" "5" after), job.output
+  end
 end
 
 class JobWithJobTemplateTest < Whenever::TestCase

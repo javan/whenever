@@ -48,11 +48,11 @@ module Whenever
     end
 
     def escape_single_quotes(str)
-      str.gsub(/'/) { "'\\''" }
+      str.to_s.gsub(/'/) { "'\\''" }
     end
 
     def escape_double_quotes(str)
-      str.gsub(/"/) { '\"' }
+      str.to_s.gsub(/"/) { '\"' }
     end
   end
 end
