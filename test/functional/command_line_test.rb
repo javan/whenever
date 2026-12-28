@@ -34,6 +34,20 @@ class CommandLineUpdateTest < Whenever::TestCase
     Whenever.expects(:cron).returns(@task)
   end
 
+  should "skip writing when only the generated timestamps change" do
+    existing = <<-EXISTING_CRON
+# Something
+
+# Begin Whenever generated tasks for: My identifier at: 2017-01-03 08:02:22 UTC
+#{@task}
+# End Whenever generated tasks for: My identifier at: 2017-01-03 08:02:22 UTC
+EXISTING_CRON
+    @command.stubs(:read_crontab).returns(existing)
+    @command.expects(:write_crontab).never
+
+    assert_equal 0, assert_raises(SystemExit) { @command.run }.status
+  end
+
   should "add the cron to the end of the file if there is no existing identifier block" do
     existing = '# Existing crontab'
     @command.expects(:read_crontab).at_least_once.returns(existing)
