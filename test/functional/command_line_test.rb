@@ -189,6 +189,30 @@ NEW_CRON
   end
 end
 
+class CommandLineUpdateWithRegexIdentifierTest < Whenever::TestCase
+  setup do
+    @identifier = '/srv/app+v2 (prod)/config/schedule.rb'
+    @existing = <<-EXISTING_CRON
+# Begin Whenever generated tasks for: #{@identifier} at: 2017-02-24 16:21:30 +0100
+old job
+# End Whenever generated tasks for: #{@identifier} at: 2017-02-24 16:21:30 +0100
+EXISTING_CRON
+    @new = <<-NEW_CRON
+# Begin Whenever generated tasks for: #{@identifier} at: 2017-02-24 16:21:30 +0100
+new job
+# End Whenever generated tasks for: #{@identifier} at: 2017-02-24 16:21:30 +0100
+NEW_CRON
+    File.expects(:exist?).with('config/schedule.rb').returns(true)
+    @command = Whenever::CommandLine.new(:update => true, :identifier => @identifier)
+    @command.expects(:read_crontab).at_least_once.returns(@existing)
+    @command.expects(:whenever_cron).returns(@new)
+  end
+
+  should "replace the existing block when the identifier contains regex characters" do
+    assert_equal @new, @command.send(:updated_crontab)
+  end
+end
+
 class CommandLineClearTest < Whenever::TestCase
   setup do
     Time.stubs(:now).returns(Time.new(2017, 2, 24, 16, 21, 30, '+01:00'))
