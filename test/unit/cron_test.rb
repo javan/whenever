@@ -189,6 +189,15 @@ class CronParseMonthsTest < Whenever::TestCase
     assert_equal '0 0 5 * *', parse_time(Whenever.seconds(1, :month), nil, 5)
   end
 
+  should "parse months with a stable start-of-month date" do
+    at = "4 days after start of month at 1pm"
+
+    assert_equal '0 13 5 * *', parse_time(Whenever.seconds(1, :month), nil, at, :chronic_options => { :now => Time.utc(2021, 10, 1, 12, 0, 0) })
+    assert_equal '0 13 5 * *', parse_time(Whenever.seconds(1, :month), nil, at, :chronic_options => { :now => Time.utc(2021, 10, 15, 12, 0, 0) })
+    assert_equal '0 13 5 * *', parse_time(Whenever.seconds(1, :month), nil, at, :chronic_options => { :now => Time.utc(2024, 2, 10, 12, 0, 0) })
+    assert_equal '0 13 2 * *', parse_time(Whenever.seconds(1, :month), nil, "1 day after beginning of month at 1pm", :chronic_options => { :now => Time.utc(2021, 10, 1, 12, 0, 0) })
+  end
+
   should "parse correctly when given an 'at' with days, hours, minutes as a Time" do
     # first param is an array with [days, hours, minutes]
     assert_days_and_hours_and_minutes_equals %w(1 3 45),  'January 1st 3:45am'
