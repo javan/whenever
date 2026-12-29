@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'tmpdir'
 
 class OutputDefaultDefinedJobsTest < Whenever::TestCase
 
@@ -129,6 +130,7 @@ class OutputDefaultDefinedJobsTest < Whenever::TestCase
   test "A runner for an app with bin/rails" do
     Whenever.expects(:path).at_least_once.returns('/my/path')
     Whenever.expects(:bin_rails?).returns(true)
+    Whenever.expects(:bundler?).returns(false)
     output = Whenever.cron \
     <<-file
       set :job_template, nil
@@ -143,6 +145,7 @@ class OutputDefaultDefinedJobsTest < Whenever::TestCase
   test "A runner for an app with script/rails" do
     Whenever.expects(:path).at_least_once.returns('/my/path')
     Whenever.expects(:script_rails?).returns(true)
+    Whenever.expects(:bundler?).returns(false)
     output = Whenever.cron \
     <<-file
       set :job_template, nil
@@ -180,6 +183,34 @@ class OutputDefaultDefinedJobsTest < Whenever::TestCase
     file
 
     assert_match two_hours + ' cd /my/path && RAILS_ENV=production bundle exec rake blahblah[foobar] --silent', output
+  end
+
+  test "A rake command with a custom BUNDLE_GEMFILE and no default Gemfile" do
+    with_temporary_project do |dir|
+      schedule = "every(2.hours) { rake 'reports:run' }"
+      gemfile = File.join(dir, 'Gemfile-ruby33')
+
+      FileUtils.touch(gemfile)
+      ENV['BUNDLE_GEMFILE'] = 'Gemfile-ruby33'
+      assert_match 'bundle exec rake reports:run', Whenever.cron(schedule)
+
+      ENV['BUNDLE_GEMFILE'] = gemfile
+      assert_match 'bundle exec rake reports:run', Whenever.cron(schedule)
+    end
+  end
+
+  test "A rake command without a usable Gemfile" do
+    with_temporary_project do |dir|
+      schedule = "every(2.hours) { rake 'reports:run' }"
+      [nil, '', 'missing', dir, '~unknown-whenever-user/Gemfile'].each do |value|
+        ENV['BUNDLE_GEMFILE'] = value
+        assert_no_match(/bundle exec/, Whenever.cron(schedule))
+      end
+
+      Dir.mkdir(File.join(dir, 'Gemfile'))
+      ENV.delete('BUNDLE_GEMFILE')
+      assert_no_match(/bundle exec/, Whenever.cron(schedule))
+    end
   end
 
   test "A rake for a non-bundler app" do
@@ -306,5 +337,17 @@ class OutputDefaultDefinedJobsTest < Whenever::TestCase
     file
 
     assert_match two_hours + ' cd /my/path && RAKE_ENV=production bundle exec script/blahblah', output
+  end
+
+  private
+
+  def with_temporary_project
+    original = ENV['BUNDLE_GEMFILE']
+    Dir.mktmpdir do |dir|
+      Whenever.stubs(:path).returns(dir)
+      yield dir
+    end
+  ensure
+    ENV['BUNDLE_GEMFILE'] = original
   end
 end

@@ -121,6 +121,10 @@ job_type :runner,  "cd :path && :bundle_command :runner_command -e :environment 
 
 Pre-Rails 3 apps and apps that don't use Bundler will redefine the `rake` and `runner` jobs respectively to function correctly.
 
+Whenever sets `:bundle_command` to `bundle exec` if it finds a `Gemfile` in the current directory or a file specified by `BUNDLE_GEMFILE`.
+If you run `BUNDLE_GEMFILE=Gemfile-ruby33 bundle exec whenever`, make sure cron can find the same file.
+For example, add `env 'BUNDLE_GEMFILE', 'Gemfile-ruby33'` to `config/schedule.rb` if your jobs run from that directory.
+
 If a `:path` is not set it will default to the directory in which `whenever` was executed. `:environment_variable` will default to 'RAILS_ENV'. `:environment` will default to 'production'. `:output` will be replaced with your output redirection settings which you can read more about here: <http://github.com/javan/whenever/wiki/Output-redirection-aka-logging-your-cron-jobs>
 
 All jobs are by default run with `bash -l -c 'command...'`. Among other things, this allows your cron jobs to play nice with RVM by loading the entire environment instead of cron's somewhat limited environment. Read more: <http://blog.scoutapp.com/articles/2010/09/07/rvm-and-cron-in-production>
