@@ -152,6 +152,23 @@ class OutputJobsWithSequenceTest < Whenever::TestCase
     assert_match "# Dump the database\n# Upload the dump\n" + two_hours, output
   end
 
+  test "defined jobs with a sequence argument and roles" do
+    schedule = <<-file
+      every 2.hours, sequence: 'backups', roles: [:app] do
+        command "blahblah"
+        command "foofoo"
+      end
+    file
+
+    output = Whenever.cron(schedule)
+    assert_equal [two_hours + " /bin/bash -l -c 'blahblah' ; /bin/bash -l -c 'foofoo'"], lines_without_empty_line(output.lines)
+
+    filtered_output = Whenever.cron(roles: [:app], string: schedule)
+    assert_equal [two_hours + " /bin/bash -l -c 'blahblah' ; /bin/bash -l -c 'foofoo'"], lines_without_empty_line(filtered_output.lines)
+
+    assert_equal "", Whenever.cron(roles: [:db], string: schedule)
+  end
+
   def three_hours
     "0 0,3,6,9,12,15,18,21 * * *"
   end
@@ -183,5 +200,17 @@ class OutputJobsWithSequentialTest < Whenever::TestCase
     output_without_empty_line = lines_without_empty_line(output.lines)
     assert_equal two_hours + " /bin/bash -l -c 'blahblah'", output_without_empty_line.shift
     assert_equal two_hours + " /bin/bash -l -c 'foofoo'", output_without_empty_line.shift
+  end
+
+  test "defined jobs with a sequential argument and roles" do
+    output = Whenever.cron \
+    <<-file
+      every 2.hours, sequential: true, roles: [:app] do
+        command "blahblah"
+        command "foofoo"
+      end
+    file
+
+    assert_equal [two_hours + " /bin/bash -l -c 'blahblah' ; /bin/bash -l -c 'foofoo'"], lines_without_empty_line(output.lines)
   end
 end

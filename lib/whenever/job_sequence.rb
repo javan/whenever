@@ -11,7 +11,7 @@ module Whenever
       @options     = options
       @at          = options.fetch(:at, primary_job.at)
       @mailto      = options.fetch(:mailto, primary_job.mailto || :default_mailto)
-      @roles       = Array(options.delete(:roles), *primary_job.roles)
+      @roles       = Array(options.delete(:roles) { primary_job.roles })
       @description = options.fetch(:description) { @jobs.map { |job| job.description.to_s.strip }.reject(&:empty?).uniq.join("\n") }
     end
 
