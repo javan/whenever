@@ -31,7 +31,12 @@ module Whenever
   end
 
   def self.bundler?
-    File.exist?(File.join(path, 'Gemfile'))
+    return true if File.file?(File.join(path, 'Gemfile'))
+
+    gemfile = ENV['BUNDLE_GEMFILE']
+    return false if gemfile.nil? || gemfile.empty?
+
+    File.file?(File.absolute_path(gemfile, path))
   end
 
   def self.update_cron options
