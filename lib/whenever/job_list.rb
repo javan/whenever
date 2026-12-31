@@ -68,7 +68,7 @@ module Whenever
           # :cron_log was an old option for output redirection, it remains for backwards compatibility
           options[:output] = (options[:cron_log] || @cron_log) if defined?(@cron_log) || options.has_key?(:cron_log)
           # :output is the newer, more flexible option.
-          options[:output] = @output if defined?(@output) && !options.has_key?(:output)
+          options[:output] = @output if defined?(@output) && !options.has_key?(:output) && !@options.has_key?(:output)
 
           @jobs[options.fetch(:mailto)] ||= {}
           @jobs[options.fetch(:mailto)][@current_time_scope] ||= []

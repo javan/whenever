@@ -82,6 +82,62 @@ class OutputRedirectionTest < Whenever::TestCase
     assert_match(/^.+ .+ .+ .+ blahblah$/, output)
   end
 
+  test "command when the output is set and the block overrides it" do
+    output = Whenever.cron \
+    <<-file
+      set :job_template, nil
+      set :output, 'logfile.log'
+      every 2.hours, :output => 'otherlog.log' do
+        command "blahblah"
+      end
+    file
+
+    assert_no_match(/logfile.log/, output)
+    assert_match(/^.+ .+ .+ .+ blahblah >> otherlog.log 2>&1$/, output)
+  end
+
+  test "command when the output is set and the block overrides it with nil" do
+    output = Whenever.cron \
+    <<-file
+      set :job_template, nil
+      set :output, 'logfile.log'
+      every 2.hours, :output => nil do
+        command "blahblah"
+      end
+    file
+
+    assert_no_match(/logfile.log/, output)
+    assert_match(/^.+ .+ .+ .+ blahblah >> \/dev\/null 2>&1$/, output)
+  end
+
+  test "command when the output is set and the block rejects it" do
+    output = Whenever.cron \
+    <<-file
+      set :job_template, nil
+      set :output, 'logfile.log'
+      every 2.hours, :output => false do
+        command "blahblah"
+      end
+    file
+
+    assert_no_match(/logfile.log/, output)
+    assert_match(/^.+ .+ .+ .+ blahblah$/, output)
+  end
+
+  test "command when the output is set, the block overrides it and the command overrides the block" do
+    output = Whenever.cron \
+    <<-file
+      set :job_template, nil
+      set :output, 'logfile.log'
+      every 2.hours, :output => 'blocklog.log' do
+        command "blahblah", :output => 'otherlog.log'
+      end
+    file
+
+    assert_no_match(/logfile.log/, output)
+    assert_match(/^.+ .+ .+ .+ blahblah >> otherlog.log 2>&1$/, output)
+  end
+
   test "command when the output is set and is overridden by the :set option" do
     output = Whenever.cron :set => 'output=otherlog.log', :string => \
     <<-file
@@ -94,6 +150,19 @@ class OutputRedirectionTest < Whenever::TestCase
 
     assert_no_match(/.+ .+ .+ .+ blahblah >> logfile.log 2>&1/, output)
     assert_match(/^.+ .+ .+ .+ blahblah >> otherlog.log 2>&1/, output)
+  end
+
+  test "command when the output is set by the :set option and the block overrides it" do
+    output = Whenever.cron :set => 'output=logfile.log', :string => \
+    <<-file
+      set :job_template, nil
+      every 2.hours, :output => 'otherlog.log' do
+        command "blahblah"
+      end
+    file
+
+    assert_no_match(/logfile.log/, output)
+    assert_match(/^.+ .+ .+ .+ blahblah >> otherlog.log 2>&1$/, output)
   end
 
   test "command when the error and standard output is set" do
